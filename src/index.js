@@ -1,7 +1,8 @@
 import { fetchReviews } from "./fetchReviews.js";
 import { fetchAgodaReviews } from "./fetchAgodaReviews.js";
+import { fetchTripadvisorReviews } from "./fetchTripadvisorReviews.js";
 import { loadState, saveState } from "./state.js";
-import { selectNewReviews, formatReviewMessage, todayVietnamDate } from "./processReviews.js";
+import { selectNewReviews, formatReviewMessage, todayVietnamDate, isPerfectScore } from "./processReviews.js";
 import { postToZalo } from "./postToZalo.js";
 
 // DRY_RUN=1 prints messages instead of posting them and leaves state untouched.
@@ -11,7 +12,8 @@ const DRY_RUN = Boolean(process.env.DRY_RUN);
 // posted before the next one is fetched.
 const SOURCES = [
   { name: "Agoda", fetch: fetchAgodaReviews },
-  { name: "Booking", fetch: fetchReviews }
+  { name: "Booking", fetch: fetchReviews },
+  { name: "TripAdvisor", fetch: fetchTripadvisorReviews }
 ];
 
 async function send(text) {
@@ -35,22 +37,22 @@ async function processSource(source, state) {
     return;
   }
 
-  const hasReviewsToPost = newReviews.some((r) => r.rating !== 10);
+  const hasReviewsToPost = newReviews.some((r) => !isPerfectScore(r));
   if (hasReviewsToPost) {
     await send(`🏨 ${source.name} Reviews ngày ${todayVietnamDate()}:`);
   }
 
   for (const review of newReviews) {
-    if (review.rating === 10) {
+    if (isPerfectScore(review)) {
       state.postedIds.push(review.id);
       await persist(state);
-      console.log(`[${source.name}] Skipped review ${review.id} (perfect 10/10 score, not posted).`);
+      console.log(`[${source.name}] Skipped review ${review.id} (perfect score, not posted).`);
       continue;
     }
     await send(await formatReviewMessage(review));
     state.postedIds.push(review.id);
     await persist(state);
-    console.log(`[${source.name}] Posted review ${review.id} to Zalo.`);
+    console.log(`[${source.name}] ${DRY_RUN ? "Would post" : "Posted"} review ${review.id} to Zalo.`);
   }
 
   // AI strong/weak-points summary disabled at the hotel owner's request.

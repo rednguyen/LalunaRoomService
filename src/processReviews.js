@@ -16,14 +16,23 @@ function formatVietnamDate(date) {
   }).format(date);
 }
 
+// Booking and Agoda score out of 10; TripAdvisor sets maxRating: 5.
+function maxRating(review) {
+  return review.maxRating ?? 10;
+}
+
+export function isPerfectScore(review) {
+  return review.rating === maxRating(review);
+}
+
 export function todayVietnamDate() {
   return formatVietnamDate(new Date());
 }
 
 export async function formatReviewMessage(review) {
   const lines = [];
-  lines.push(`⭐ ${review.rating}/10 - ${review.reviewTitle}`);
-  lines.push(`👤 ${review.userName} - ${review.userLocation}`);
+  lines.push(`⭐ ${review.rating}/${maxRating(review)} - ${review.reviewTitle}`);
+  lines.push(`👤 ${review.userName}${review.userLocation ? ` - ${review.userLocation}` : ""}`);
   lines.push(`📅 Ngày: ${formatVietnamDate(new Date(review.reviewDate))}`);
   lines.push("--------------------------------------");
   if (review.commentsText) {

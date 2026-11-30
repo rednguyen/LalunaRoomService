@@ -23,6 +23,7 @@ jobs:
         env:
           APIFY_URL: ${{ secrets.APIFY_URL }}
           AGODA_URL: ${{ secrets.AGODA_URL }}
+          TRIPADVISOR_URL: ${{ secrets.TRIPADVISOR_URL }}
           ZALO_URL: ${{ secrets.ZALO_URL }}
           ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

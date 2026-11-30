@@ -1,6 +1,6 @@
 # Laluna Review Bot
 
-Daily GitHub Action that fetches Laluna Hoi An's Booking.com and Agoda reviews via Apify,
+Daily GitHub Action that fetches Laluna Hoi An's Booking.com, Agoda and TripAdvisor reviews via Apify,
 translates them to Vietnamese, and posts any new ones to a Zalo group chat,
 every day at 11:30am Vietnam time.
 
@@ -8,8 +8,11 @@ every day at 11:30am Vietnam time.
 
 1. `fetchReviews.js` calls the Apify `booking-reviews-scraper` actor, and
    `fetchAgodaReviews.js` calls `fast-agoda-reviews-scraper` (with `cutoffDate`
-   set to 11 days before today, Vietnam time). Each source is posted as its own batch
-   (header + one message per review); 10/10 reviews are skipped for both.
+   set to 11 days before today, Vietnam time), and `fetchTripadvisorReviews.js`
+   calls `maxcopell~tripadvisor-reviews` (latest 5 reviews, no date cutoff). Each source is
+   posted as its own batch (header + one message per review), in the order
+   Agoda → Booking → TripAdvisor. Perfect scores are skipped: 10/10 for Booking
+   and Agoda, 5/5 for TripAdvisor (shown as x/5).
 2. `processReviews.js` filters out reviews already posted (tracked by id in
    `state/last-run.json`), sorts the new ones newest-first, and formats each
    one as a message (translating the liked/disliked text to Vietnamese via
@@ -37,6 +40,8 @@ only) sent as an `Authorization: Bearer` header.
 In the GitHub repo, go to **Settings → Secrets and variables → Actions** and add:
 
 - `APIFY_URL` — the full Apify run-sync-get-dataset-items URL (token included)
+- `AGODA_URL` — Apify run-sync-get-dataset-items URL for `knagymate~fast-agoda-reviews-scraper` (token included)
+- `TRIPADVISOR_URL` — Apify run-sync-get-dataset-items URL for `maxcopell~tripadvisor-reviews` (token included)
 - `ZALO_URL` — the full Zalo bot `sendMessage` URL (token included)
 - `ZALO_CHAT_ID` — the target Zalo group chat id
 - `GEMINI_API_KEY` — a Gemini API key from [Google AI Studio](https://aistudio.google.com) (free tier)
