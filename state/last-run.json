@@ -1,8 +1,5 @@
 {
   "postedIds": [
-    "e4bf27ea53208ceb",
-    "agoda-1197915792",
-    "agoda-1197458831",
     "ed8e95a2a46a6794",
     "9f75a8df6fb6e598",
     "227bf2fb769acb63",
@@ -99,7 +96,10 @@
     "tripadvisor-1085762160",
     "tripadvisor-1085762063",
     "b619e7645d30e162",
-    "fb063368efc4fa85"
+    "fb063368efc4fa85",
+    "50c87fc682af0cd8",
+    "c650c1a922ffc9c2",
+    "88164e16ffa72748"
   ],
-  "lastRunAt": "2026-12-01T02:02:58.330Z"
+  "lastRunAt": "2026-12-02T02:02:58.687Z"
 }
