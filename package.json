@@ -1,13 +1,14 @@
 {
   "name": "laluna-review-bot",
   "version": "1.0.0",
-  "description": "Daily job: fetch Laluna Hoi An Booking.com reviews via Apify and post new ones to a Zalo group chat.",
+  "description": "Laluna Hoi An jobs: daily review digest to Zalo, and negative-transaction alerts queued in Supabase.",
   "type": "module",
   "private": true,
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "negative-transactions": "node src/negativeTransactions.js"
   }
 }

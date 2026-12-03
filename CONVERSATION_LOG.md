@@ -346,3 +346,62 @@ updated state file (so CI won't repost Lachlan). **Required manual step:**
 add the `AGODA_URL` repo secret in GitHub (Settings → Secrets and variables →
 Actions) before the next scheduled run. The Apify token was pasted in chat
 during this session — consider rotating it and updating both secrets.
+
+## 13. Job 2: Negative Transactions (2026-12-02)
+
+Goal: a second job that reports negative charges (corrections/refunds on a
+charge) from the hotel PMS to Zalo, every 15 minutes.
+
+### 13a. Data source
+
+A new FinanceSync endpoint, `GET /api/negative-transaction`
+(LalunaFinanceSync repo, `api/queries/06_negative-transaction.sql`): the 10
+most recent folio transactions with `TransactionSubCode <> 0` (payments are
+always negative, so they're excluded) and `TransactionAmount < 0`, excluding
+folio balance code `P` and `Manual Charge`. Newest first.
+
+### 13b. Design decisions (in the order they were made)
+
+- **First draft posted straight to Zalo** like job 1. Changed on request:
+  the job **does not talk to Zalo**. It inserts into PostgreSQL instead.
+- **Which database:** a direct `pg` connection and own table was tried, then
+  replaced after looking at laluna-tailor: the job inserts into the
+  LalunaZaloChatBot Supabase table `zalo_queue` through the REST API with the
+  secret key (same code as laluna-tailor's `lib/zaloQueue.ts`). No npm
+  dependency.
+- **State stays in this repo:** posted TransactionIDs go in
+  `state/negative-transactions.json`, committed back after the run (not
+  deduplicated by the database).
+- **`TransactionID` is not sent** to the queue: kept only in the state file
+  for personal tracking.
+- **One row per run**, with all new transactions in `data.transactions`,
+  instead of one row per transaction. No new transactions = nothing inserted.
+- **Message is built by the bot**, not here: a `negative-transaction` form in
+  `LalunaZaloChatBot/src/forms.js`. Title: `⚠️ Báo cáo giao dịch âm (N)`,
+  then one numbered block per transaction (folio, room, description, amount
+  in `vi-VN` format with VND, post date, check-in/out as dd/MM/yyyy).
+- **First run** queues all 10 current transactions (no silent seeding).
+- **Separate workflow** (`negative-transactions.yml`), not a job input on one
+  shared workflow: separate secrets, separate run history, `{"ref":"main"}`
+  body is enough.
+
+### 13c. Public repo
+
+This repo is public, so the FinanceSync VPS address and Supabase project URL
+were removed from README and `.env.example` (secrets only). Public also means
+Actions minutes are free, which makes a 15-minute schedule cost nothing.
+
+### 13d. Concurrency
+
+A shared concurrency group for both workflows was tried, then dropped:
+GitHub keeps only one *pending* run per group, so a frequent job 2 could
+cancel a waiting job 1. Now job 2 has its own group (two job 2 runs never
+overlap and double-queue), and both workflows `git pull --rebase` before
+pushing (they commit different files, so it never conflicts).
+
+### 13e. Testing
+
+Against a local mock of the FinanceSync API: DRY_RUN output, missing-secret
+errors, and the bot's message builder fed the job's exact output. A real run
+(real API, real Supabase insert) still needs `FINANCESYNC_API_KEY` and
+`SUPABASE_SECRET_KEY` in the local `.env`.
