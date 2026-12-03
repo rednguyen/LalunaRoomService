@@ -60,7 +60,7 @@ LalunaZaloChatBot (VPS, every minute) ◀─────────────
 - **Source:** `GET /api/negative-transaction` on the FinanceSync API (header
   `x-api-key`). It returns the 10 most recent negative charges, newest first.
 - **One row per run:** all transactions not queued before go into a single
-  `zalo_queue` row, `kind = 'negative-transaction'`, oldest first, inserted
+  `zalo_queue` row, `kind = 'negative-transaction'`, newest first, inserted
   through the Supabase REST API with the secret key. When there are none,
   nothing is inserted.
 - **Row `data`:**

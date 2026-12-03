@@ -405,3 +405,9 @@ Against a local mock of the FinanceSync API: DRY_RUN output, missing-secret
 errors, and the bot's message builder fed the job's exact output. A real run
 (real API, real Supabase insert) still needs `FINANCESYNC_API_KEY` and
 `SUPABASE_SECRET_KEY` in the local `.env`.
+
+### 13f. Order: newest first
+
+Changed after the first push: `data.transactions` (and so the Zalo message)
+is now **newest first**, the same order as the API, so the latest
+transaction is #1. The job no longer reverses the API list.

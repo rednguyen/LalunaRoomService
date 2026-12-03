@@ -96,8 +96,8 @@ async function main() {
   const rows = await fetchNegativeTransactions();
   const state = await loadState();
   const done = new Set(state.postedIds);
-  // API is newest first; queue oldest first so the chat reads in order.
-  const newRows = rows.filter((t) => !done.has(String(t.TransactionID))).reverse();
+  // Kept in API order: newest first.
+  const newRows = rows.filter((t) => !done.has(String(t.TransactionID)));
 
   if (newRows.length === 0) {
     console.log("No new negative transactions since last run.");
