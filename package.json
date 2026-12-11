@@ -1,14 +1,18 @@
 {
   "name": "laluna-review-bot",
   "version": "1.0.0",
-  "description": "Laluna Hoi An jobs: daily review digest to Zalo, and negative-transaction alerts queued in Supabase.",
+  "description": "Laluna Hoi An jobs: daily review digest to Zalo, negative-transaction alerts queued in Supabase, and a welcome email to in-house guests.",
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node src/index.js",
-    "negative-transactions": "node src/negativeTransactions.js"
+    "negative-transactions": "node src/negativeTransactions.js",
+    "inhouse-guest-email": "node src/inhouseGuestEmail.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.6"
   }
 }

@@ -1,0 +1,47 @@
+name: Inhouse Guest Email
+
+on:
+  # Triggered every hour by an external cron-job.org job calling the
+  # workflow_dispatch REST API, same as the other jobs (GitHub's `schedule:` is unreliable).
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Never two runs at once (both could email the same guest).
+concurrency:
+  group: inhouse-guest-email
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Only job that needs a package (nodemailer, for Gmail SMTP).
+      - run: npm ci --no-audit --no-fund
+
+      - name: Email new in-house guests
+        env:
+          FINANCESYNC_URL: ${{ secrets.FINANCESYNC_URL }}
+          FINANCESYNC_API_KEY: ${{ secrets.FINANCESYNC_API_KEY }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node src/inhouseGuestEmail.js
+
+      # Runs even if some emails failed, so guests already emailed aren't emailed again.
+      - name: Commit updated state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state/inhouse-guest-email.json 2>/dev/null || exit 0
+          git diff --staged --quiet && exit 0
+          git commit -m "Update inhouse guest email state [skip ci]"
+          git pull --rebase
+          git push

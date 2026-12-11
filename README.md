@@ -1,13 +1,14 @@
 # Laluna Room Service
 
-Two GitHub Actions jobs for Laluna Hoi An, each with its own workflow, script,
-state file and secrets. Both are started by [cron-job.org](https://cron-job.org)
+Three GitHub Actions jobs for Laluna Hoi An, each with its own workflow, script,
+state file and secrets. All are started by [cron-job.org](https://cron-job.org)
 calling GitHub's `workflow_dispatch` API.
 
 | # | Job | Workflow | Script | Schedule (Vietnam time) | Output |
 |---|---|---|---|---|---|
 | 1 | Daily Review Digest | `.github/workflows/daily-reviews.yml` | `src/index.js` | Daily 11:30 | Posts new Booking.com, Agoda and TripAdvisor reviews straight to a Zalo group (Zalo Bot API) |
 | 2 | Negative Transactions | `.github/workflows/negative-transactions.yml` | `src/negativeTransactions.js` | Every 15 minutes | Queues new negative charges from the FinanceSync API in Supabase; the LalunaZaloChatBot sends them to Zalo |
+| 3 | Inhouse Guest Email | `.github/workflows/inhouse-guest-email.yml` | `src/inhouseGuestEmail.js` | Every hour | Emails each checked-in guest once per reservation, from Gmail (booking-site relay addresses) or Resend (everyone else) |
 
 The jobs are kept as separate workflows (not one workflow with a job input) so
 each gets only its own secrets, has its own run history in the **Actions** tab,
@@ -105,6 +106,59 @@ Needed outside this repo:
 - The `negative-transaction` form deployed in LalunaZaloChatBot on the VPS.
 - The `/api/negative-transaction` endpoint deployed on the FinanceSync VPS.
 
+## Job 3: Inhouse Guest Email
+
+Emails every checked-in guest staying tonight, once per reservation and email
+address.
+
+```
+cron-job.org (every hour) ──▶ inhouse-guest-email.yml
+                                 │
+                                 ├─ GET FinanceSync /api/inhouse-guest-email
+                                 ├─ drop rows whose hash is in state/inhouse-guest-email.json
+                                 ├─ for each new row:
+                                 │    booking-site relay address ──▶ Gmail SMTP (hoianlaluna@gmail.com)
+                                 │    any other address          ──▶ Resend (support@lalunahoian.services)
+                                 │    sent? save its hash right away
+                                 └─ commit state/inhouse-guest-email.json
+```
+
+- **Source:** `GET /api/inhouse-guest-email` (header `x-api-key`). One row per
+  reservation (`ConfirmNum`) and email, for folios that are checked in and
+  depart after today: `{ "ConfirmNum": 98765, "Name": "JANE/JOHN", "Email": "…" }`.
+  The API already leaves out folios without an email and Agoda's supplier
+  address `cs_suppliers@agoda.com`.
+- **Sender:** addresses at `guest.booking.com`, `agoda-messaging.com` and
+  `m.expediapartnercentral.com` (`OTA_DOMAINS` in the script, checked against
+  real guest data) go out from Gmail with an App Password; the booking sites
+  forward them to the guest. Every other address goes out from
+  `support@lalunahoian.services` through the Resend API.
+- **Template:** `src/inhouseGuestEmailTemplate.js` builds the subject and the
+  plain-text body (no HTML): a thank-you for staying and the link to book
+  tailor shops, `https://lalunahoian.services/tailor` (written out in full so mail apps make it clickable). It gets `names` ("JANE/JOHN"),
+  `greeting` ("Jane & John", used after "Dear") and `confirmNum`.
+- **State:** `state/inhouse-guest-email.json` → `sentKeys`, SHA-256 hashes of
+  `ConfirmNum|email` (email trimmed and lower-cased), the last 10,000. Hashes,
+  never readable emails, because this repo is public. A guest who books again
+  later has a new `ConfirmNum`, so they get the email again.
+- **Saved per email:** each hash is saved right after its email is sent, so a
+  crash mid-run never resends. A failed email isn't saved, so the next run
+  retries it, and the run is marked failed.
+- **Logs:** the workflow log is public, so the script logs only the first 12
+  characters of each hash, the sender (`gmail`/`resend`) and counts, never an
+  address or a name.
+- **First run:** emails every guest currently checked in and staying tonight.
+- **Limits:** Gmail allows about 500 emails a day from a normal account;
+  Resend's free plan allows 100 a day. At ~20 guests a day neither is close.
+
+Needed outside this repo:
+
+- 2-Step Verification and an App Password on `hoianlaluna@gmail.com`
+  (myaccount.google.com/apppasswords). Changing the Google password cancels it.
+- The domain `lalunahoian.services` verified in Resend (**Domains**), or Resend
+  refuses to send from `support@`.
+- The `/api/inhouse-guest-email` endpoint deployed on the FinanceSync VPS.
+
 ## Setup
 
 ### GitHub secrets
@@ -129,8 +183,15 @@ Job 2:
 - `SUPABASE_SECRET_KEY` — Supabase **Project Settings → API Keys → Secret key**
   (`sb_secret_…`). It bypasses Row Level Security: secrets and `.env` only
 
+Job 3:
+
+- `FINANCESYNC_URL`, `FINANCESYNC_API_KEY` — same as job 2 (shared secrets)
+- `GMAIL_APP_PASSWORD` — the 16-letter App Password of `hoianlaluna@gmail.com`
+- `RESEND_API_KEY` — a Resend API key with sending access
+
 This repo is public: never put real URLs, keys or the VPS address in committed
-files. Workflow logs are public too; job 2 logs only TransactionIDs.
+files. Workflow logs are public too; job 2 logs only TransactionIDs, and job 3
+only hash prefixes and counts.
 
 ### cron-job.org triggers
 
@@ -144,8 +205,9 @@ real timezone, so no UTC conversion is needed.
 |---|---|---|---|
 | 1 | `Laluna reviews` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/daily-reviews.yml/dispatches` | Daily 11:30 |
 | 2 | `Laluna negative-transaction` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/negative-transactions.yml/dispatches` | Every 15 minutes |
+| 3 | `Laluna inhouse-guest-email` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/inhouse-guest-email.yml/dispatches` | Every hour |
 
-Settings shared by both:
+Settings shared by all:
 
 | Field | Value |
 |---|---|
@@ -157,25 +219,32 @@ Settings shared by both:
 - `ref` is required by GitHub and picks the branch to run. No `inputs` are
   needed because each workflow is its own job (the URL picks it).
 - `<token>` is a GitHub fine-grained Personal Access Token scoped to this repo
-  with **Actions: Read and write** only. Both jobs use the same token. When it
-  expires, generate a new one and update the header in both jobs.
+  with **Actions: Read and write** only. All jobs use the same token. When it
+  expires, generate a new one and update the header in every job.
 - Success = **204 No Content** in cron-job.org's history. `401/403` = bad or
   expired token; `404` = wrong URL or the workflow isn't on `main` yet;
   `422` = bad body.
 - Cost: the repo is public, so Actions minutes are free (job 2 is ~2,900
   runs a month). A run with nothing new makes no commit.
 
-You can also trigger either job manually from the **Actions** tab via
+You can also trigger any job manually from the **Actions** tab via
 **Run workflow**.
 
 ## Local testing
 
 ```bash
 cp .env.example .env   # fill in real values (Node 20.6+)
+npm install            # job 3 needs nodemailer
 node --env-file=.env src/index.js                 # job 1
 node --env-file=.env src/negativeTransactions.js  # job 2
+node --env-file=.env src/inhouseGuestEmail.js     # job 3
 ```
 
-Add `DRY_RUN=1` to print instead of posting/queueing. DRY_RUN never writes
-state. Without it, job 1 posts to the real Zalo group and job 2 inserts a real
-`zalo_queue` row, which the bot sends within a minute.
+Add `DRY_RUN=1` to print instead of posting/queueing/sending. DRY_RUN never
+writes state. Without it, job 1 posts to the real Zalo group, job 2 inserts a
+real `zalo_queue` row, which the bot sends within a minute, and job 3 emails
+real guests.
+
+For job 3, `TEST_TO=you@example.com` sends every email to that address instead
+of the guest, through the same sender (Gmail or Resend) the guest would get,
+and writes no state. Use it to check a new template.
