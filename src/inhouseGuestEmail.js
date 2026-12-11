@@ -7,6 +7,8 @@
 //   - Booking.com, Agoda and Expedia relay addresses (OTA_DOMAINS below) are
 //     sent from the hotel's Gmail account over SMTP, with an App Password.
 //   - Every other address is sent from support@lalunahoian.services via Resend.
+//   - Agoda addresses (SKIP_DOMAINS) are not emailed for now, because Agoda
+//     hides the link; they are still recorded in the state file as done.
 //
 // Rows already emailed are tracked in state/inhouse-guest-email.json as
 // SHA-256 hashes of "ConfirmNum|email", never as readable emails: the repo and
@@ -35,9 +37,17 @@ const RESEND_FROM = process.env.RESEND_FROM || `"${SENDER_NAME}" <support@laluna
 // 2026-12-11 (e.g. name.123456@guest.booking.com).
 const OTA_DOMAINS = ["guest.booking.com", "agoda-messaging.com", "m.expediapartnercentral.com"];
 
-function isOtaEmail(email) {
+// Not emailed for now, but still recorded in the state file as done: Agoda's
+// messaging hides the tailor link (seen 2026-12-12), so the email is useless there.
+const SKIP_DOMAINS = ["agoda-messaging.com"];
+
+function domainMatches(email, domains) {
   const domain = email.split("@").pop().toLowerCase();
-  return OTA_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+  return domains.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
+function isOtaEmail(email) {
+  return domainMatches(email, OTA_DOMAINS);
 }
 
 function keyFor(row) {
@@ -144,9 +154,21 @@ async function main() {
 
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
   for (const row of newRows) {
     const key = keyFor(row);
     const to = String(row.Email).trim();
+
+    if (domainMatches(to, SKIP_DOMAINS)) {
+      skipped++;
+      console.log(`${DRY_RUN ? "[DRY RUN] would skip" : "Skipped"} ${key.slice(0, 12)} (agoda: not emailed, recorded as done)`);
+      if (!DRY_RUN && !TEST_TO) {
+        state.sentKeys.push(key);
+        await saveState(state);
+      }
+      continue;
+    }
+
     const via = isOtaEmail(to) ? "gmail" : "resend";
     const email = buildEmail({ names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum });
     const label = `${key.slice(0, 12)} via ${via}`;
@@ -174,7 +196,9 @@ async function main() {
   }
 
   gmailTransport?.close();
-  if (!DRY_RUN) console.log(`Done: ${sent} sent, ${failed} failed, ${rows.length - newRows.length} skipped (sent before).`);
+  if (!DRY_RUN) {
+    console.log(`Done: ${sent} sent, ${failed} failed, ${skipped} agoda not emailed, ${rows.length - newRows.length} done before.`);
+  }
   // Failed rows aren't saved, so the next run retries them.
   if (failed > 0) process.exitCode = 1;
 }

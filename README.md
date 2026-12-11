@@ -133,6 +133,12 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   real guest data) go out from Gmail with an App Password; the booking sites
   forward them to the guest. Every other address goes out from
   `support@lalunahoian.services` through the Resend API.
+- **Agoda guests are not emailed (for now):** Agoda's messaging hides the
+  tailor link ("Đường liên kết … đã được Agoda che lại"), while Booking.com
+  shows it. Addresses at `agoda-messaging.com` (`SKIP_DOMAINS` in the script)
+  are skipped but still saved in the state file as done, so turning Agoda back
+  on later won't email guests who were skipped. The log shows
+  `Skipped <hash> (agoda: …)`.
 - **Template:** `src/inhouseGuestEmailTemplate.js` builds the subject and the
   plain-text body (no HTML): a thank-you for staying and the link to book
   tailor shops, `https://lalunahoian.services/tailor` (written out in full so mail apps make it clickable). It gets `names` ("JANE/JOHN"),
