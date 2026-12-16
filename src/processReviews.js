@@ -29,6 +29,43 @@ export function todayVietnamDate() {
   return formatVietnamDate(new Date());
 }
 
+// End-of-run count of the day's new reviews per score, e.g.
+//   📊 Tổng kết review ngày 15/12/2026:
+//   🏨 Booking:
+//   🌟 10 stars: 2 reviews
+//   ⭐ 9 stars: 1 review
+//
+//   🏨 Agoda:
+//   ⚠️ 10 stars: chưa xin được reviews
+// The top score (10) is always listed, so staff see when no top-score review came in.
+// `results` is [{ name, reviews }] (reviews = the run's new reviews, perfect scores
+// included), or [{ name, error: true }] when that source failed to fetch.
+const TOP_SCORE = 10;
+
+function reviewCount(n) {
+  return `${n} review${n === 1 ? "" : "s"}`;
+}
+
+function formatSourceSummary({ name, reviews, error }) {
+  if (error) return `🏨 ${name}:\n❌ Không lấy được reviews hôm nay (lỗi)`;
+  const counts = new Map();
+  for (const r of reviews) {
+    const score = Number(r.rating);
+    if (!Number.isFinite(score)) continue;
+    counts.set(score, (counts.get(score) ?? 0) + 1);
+  }
+  const lines = [`🏨 ${name}:`];
+  if (!counts.has(TOP_SCORE)) lines.push(`⚠️ ${TOP_SCORE} stars: chưa xin được reviews`);
+  for (const [score, n] of [...counts].sort((a, b) => b[0] - a[0])) {
+    lines.push(`${score === TOP_SCORE ? "🌟" : "⭐"} ${score} stars: ${reviewCount(n)}`);
+  }
+  return lines.join("\n");
+}
+
+export function formatDailySummary(results) {
+  return `📊 Tổng kết review ngày ${todayVietnamDate()}:\n${results.map(formatSourceSummary).join("\n\n")}`;
+}
+
 export async function formatReviewMessage(review) {
   const lines = [];
   lines.push(`⭐ ${review.rating}/${maxRating(review)} - ${review.reviewTitle}`);

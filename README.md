@@ -39,6 +39,23 @@ every day at 11:30am Vietnam time.
    final message. The module is kept but no longer called from `index.js`.
 5. The workflow commits the updated `state/last-run.json` back to the repo
    so the same review is never posted twice.
+6. Last, it always posts a summary of the day's new Booking and Agoda reviews
+   by score (`formatDailySummary` in `processReviews.js`), perfect scores
+   included even though they aren't posted one by one. The 10-star line is
+   always shown, as `chưa xin được reviews` when there were none, so staff see
+   every day whether they got top-score reviews:
+   ```
+   📊 Tổng kết review ngày 15/12/2026:
+   🏨 Booking:
+   🌟 10 stars: 2 reviews
+   ⭐ 9 stars: 1 review
+
+   🏨 Agoda:
+   ⚠️ 10 stars: chưa xin được reviews
+   ⭐ 9 stars: 1 review
+   ```
+   It's posted even when there are no new reviews. If a site failed to fetch,
+   its section says `❌ Không lấy được reviews hôm nay (lỗi)` instead.
 
 ## Job 2: Negative Transactions
 
