@@ -7,7 +7,7 @@ calling GitHub's `workflow_dispatch` API.
 | # | Job | Workflow | Script | Schedule (Vietnam time) | Output |
 |---|---|---|---|---|---|
 | 1 | Daily Review Digest | `.github/workflows/daily-reviews.yml` | `src/index.js` | Daily 11:30 | Posts new Booking.com, Agoda and TripAdvisor reviews straight to a Zalo group (Zalo Bot API) |
-| 2 | Negative Transactions | `.github/workflows/negative-transactions.yml` | `src/negativeTransactions.js` | Every 15 minutes | Queues new negative charges from the FinanceSync API in Supabase; the LalunaZaloChatBot sends them to Zalo |
+| 2 | Negative Transactions | `.github/workflows/negative-transactions.yml` | `src/negativeTransactions.js` | Every 2 hours | Queues new negative charges from the FinanceSync API in Supabase; the LalunaZaloChatBot sends them to Zalo |
 | 3 | Inhouse Guest Email | `.github/workflows/inhouse-guest-email.yml` | `src/inhouseGuestEmail.js` | Every hour | Emails each checked-in guest once per reservation, from Gmail (booking-site relay addresses) or Resend (everyone else) |
 
 The jobs are kept as separate workflows (not one workflow with a job input) so
@@ -63,7 +63,7 @@ Watches for negative charges (non-payment folio transactions with a negative
 amount, e.g. corrections or refunds on a charge) and reports them to Zalo.
 
 ```
-cron-job.org (every 15 min) ──▶ negative-transactions.yml
+cron-job.org (every 2 h) ────▶ negative-transactions.yml
                                    │
                                    ├─ GET FinanceSync /api/negative-transaction  (10 most recent)
                                    ├─ drop TransactionIDs already in state/negative-transactions.json
@@ -106,10 +106,15 @@ LalunaZaloChatBot (VPS, every minute) ◀─────────────
   insert is retried in full on the next run. The first run queues all 10
   current transactions.
 - **Limit:** if more than 10 new ones appear between two runs, the oldest of
-  them are never queued. At every 15 minutes this is very unlikely.
-- **Overlap:** two runs of this job never overlap (`concurrency` group). Both
-  workflows `git pull --rebase` before pushing; they commit different state
-  files, so this never conflicts.
+  them are never queued. Runs are 2 hours apart, so a busy stretch (e.g. many
+  corrections at night audit) could go over 10; if that becomes a problem,
+  run the job more often or raise the API's `TOP 10`.
+- **Overlap:** two runs of this job never overlap (`concurrency` group). All
+  three workflows commit different state files at the top of the hour, so two
+  can push at the same moment; each retries `git pull --rebase` + `git push`
+  up to 5 times, which never conflicts. (Before 2026-12-16 there was no retry:
+  on 2026-12-13 a rejected push lost Job 3's state and guests were emailed
+  twice.)
 
 Needed outside this repo:
 
@@ -227,7 +232,7 @@ real timezone, so no UTC conversion is needed.
 | Job | Title | URL | Schedule |
 |---|---|---|---|
 | 1 | `Laluna reviews` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/daily-reviews.yml/dispatches` | Daily 11:30 |
-| 2 | `Laluna negative-transaction` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/negative-transactions.yml/dispatches` | Every 15 minutes |
+| 2 | `Laluna negative-transaction` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/negative-transactions.yml/dispatches` | Every 2 hours |
 | 3 | `Laluna inhouse-guest-email` | `https://api.github.com/repos/rednguyen/LalunaRoomService/actions/workflows/inhouse-guest-email.yml/dispatches` | Every hour |
 
 Settings shared by all:
@@ -247,8 +252,8 @@ Settings shared by all:
 - Success = **204 No Content** in cron-job.org's history. `401/403` = bad or
   expired token; `404` = wrong URL or the workflow isn't on `main` yet;
   `422` = bad body.
-- Cost: the repo is public, so Actions minutes are free (job 2 is ~2,900
-  runs a month). A run with nothing new makes no commit.
+- Cost: the repo is public, so Actions minutes are free (job 2 is ~360 and
+  job 3 ~720 runs a month). A run with nothing new makes no commit.
 
 You can also trigger any job manually from the **Actions** tab via
 **Run workflow**.
