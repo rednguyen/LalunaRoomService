@@ -155,16 +155,31 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   real guest data) go out from Gmail with an App Password; the booking sites
   forward them to the guest. Every other address goes out from
   `support@lalunahoian.services` through the Resend API.
-- **Agoda guests are not emailed (for now):** Agoda's messaging hides the
-  tailor link ("Đường liên kết … đã được Agoda che lại"), while Booking.com
-  shows it. Addresses at `agoda-messaging.com` (`SKIP_DOMAINS` in the script)
-  are skipped but still saved in the state file as done, so turning Agoda back
-  on later won't email guests who were skipped. The log shows
-  `Skipped <hash> (agoda: …)`.
+- **Agoda guests get the address without `https://`:** Agoda's messaging hid
+  the `https://` link ("Đường liên kết … đã được Agoda che lại"), while
+  Booking.com shows it. Addresses at `agoda-messaging.com` (`NO_LINK_DOMAINS`
+  in the script) get a short version with the tailor page written as plain text,
+  `lalunahoian.services/tailor`, so no hyperlink is sent. Agoda joins all lines
+  into one paragraph, so their version is a shorter single paragraph, with
+  "(just type it into your browser)" after the address so it doesn't run into
+  the next sentence (no full stop right after it, which a guest could copy as
+  `tailor.`):
+  > Hi Jane & John, welcome to Laluna Hoi An! Hoi An is famous for custom
+  > tailoring, and you can book Hoi An's best tailors in a minute at
+  > lalunahoian.services/tailor (just type it into your browser). Enjoy your
+  > stay! – Laluna Hoi An Riverside Hotel & Spa
+
+  The Agoda version has no subject (no `Subject:` header at all), since
+  Agoda's chat shows only the message text. The log shows
+  `via gmail (no https)`. From 2026-12-12 to 2026-12-16 Agoda guests were
+  skipped instead; those stay recorded as done and are not emailed later.
+  `SKIP_DOMAINS` (empty now) still exists to skip a channel entirely.
 - **Template:** `src/inhouseGuestEmailTemplate.js` builds the subject and the
-  plain-text body (no HTML): a thank-you for staying and the link to book
-  tailor shops, `https://lalunahoian.services/tailor` (written out in full so mail apps make it clickable). It gets `names` ("JANE/JOHN"),
-  `greeting` ("Jane & John", used after "Dear") and `confirmNum`.
+  plain-text body (no HTML): a thank-you for staying and the tailor page,
+  `https://lalunahoian.services/tailor` (written out in full so mail apps make
+  it clickable), or `lalunahoian.services/tailor` for Agoda. It gets `names`
+  ("JANE/JOHN"), `greeting` ("Jane & John", used after "Dear") and
+  `confirmNum`.
 - **State:** `state/inhouse-guest-email.json` → `sentKeys`, SHA-256 hashes of
   `ConfirmNum|email` (email trimmed and lower-cased), the last 10,000. Hashes,
   never readable emails, because this repo is public. A guest who books again

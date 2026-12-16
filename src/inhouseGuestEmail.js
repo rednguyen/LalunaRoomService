@@ -7,8 +7,10 @@
 //   - Booking.com, Agoda and Expedia relay addresses (OTA_DOMAINS below) are
 //     sent from the hotel's Gmail account over SMTP, with an App Password.
 //   - Every other address is sent from support@lalunahoian.services via Resend.
-//   - Agoda addresses (SKIP_DOMAINS) are not emailed for now, because Agoda
-//     hides the link; they are still recorded in the state file as done.
+//   - Agoda addresses (NO_LINK_DOMAINS) get the same email with the tailor page
+//     written without "https://", so no hyperlink is sent (Agoda hides links).
+//   - Addresses in SKIP_DOMAINS (none at the moment) are not emailed, only
+//     recorded in the state file as done.
 //
 // Rows already emailed are tracked in state/inhouse-guest-email.json as
 // SHA-256 hashes of "ConfirmNum|email", never as readable emails: the repo and
@@ -37,9 +39,13 @@ const RESEND_FROM = process.env.RESEND_FROM || `"${SENDER_NAME}" <support@laluna
 // 2026-12-11 (e.g. name.123456@guest.booking.com).
 const OTA_DOMAINS = ["guest.booking.com", "agoda-messaging.com", "m.expediapartnercentral.com"];
 
-// Not emailed for now, but still recorded in the state file as done: Agoda's
-// messaging hides the tailor link (seen 2026-12-12), so the email is useless there.
-const SKIP_DOMAINS = ["agoda-messaging.com"];
+// Get the tailor page without "https://", so no hyperlink is sent: Agoda's messaging
+// hid the https link (seen 2026-12-12). Booking.com shows it (checked), Expedia not checked yet.
+const NO_LINK_DOMAINS = ["agoda-messaging.com"];
+
+// Not emailed at all, only recorded in the state file as done. Agoda was here from
+// 2026-12-12 to 2026-12-16; the Agoda guests skipped then stay recorded as done.
+const SKIP_DOMAINS = [];
 
 function domainMatches(email, domains) {
   const domain = email.split("@").pop().toLowerCase();
@@ -161,7 +167,7 @@ async function main() {
 
     if (domainMatches(to, SKIP_DOMAINS)) {
       skipped++;
-      console.log(`${DRY_RUN ? "[DRY RUN] would skip" : "Skipped"} ${key.slice(0, 12)} (agoda: not emailed, recorded as done)`);
+      console.log(`${DRY_RUN ? "[DRY RUN] would skip" : "Skipped"} ${key.slice(0, 12)} (not emailed, recorded as done)`);
       if (!DRY_RUN && !TEST_TO) {
         state.sentKeys.push(key);
         await saveState(state);
@@ -170,8 +176,12 @@ async function main() {
     }
 
     const via = isOtaEmail(to) ? "gmail" : "resend";
-    const email = buildEmail({ names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum });
-    const label = `${key.slice(0, 12)} via ${via}`;
+    const clickableLink = !domainMatches(to, NO_LINK_DOMAINS);
+    const email = buildEmail(
+      { names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum },
+      { clickableLink }
+    );
+    const label = `${key.slice(0, 12)} via ${via}${clickableLink ? "" : " (no https)"}`;
 
     if (DRY_RUN) {
       console.log(`[DRY RUN] would send "${email.subject}" to ***@${to.split("@").pop()} (${label})`);
@@ -197,7 +207,7 @@ async function main() {
 
   gmailTransport?.close();
   if (!DRY_RUN) {
-    console.log(`Done: ${sent} sent, ${failed} failed, ${skipped} agoda not emailed, ${rows.length - newRows.length} done before.`);
+    console.log(`Done: ${sent} sent, ${failed} failed, ${skipped} skipped, ${rows.length - newRows.length} done before.`);
   }
   // Failed rows aren't saved, so the next run retries them.
   if (failed > 0) process.exitCode = 1;
