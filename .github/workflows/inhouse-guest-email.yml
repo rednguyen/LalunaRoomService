@@ -43,5 +43,13 @@ jobs:
           git add state/inhouse-guest-email.json 2>/dev/null || exit 0
           git diff --staged --quiet && exit 0
           git commit -m "Update inhouse guest email state [skip ci]"
-          git pull --rebase
-          git push
+          # Another workflow may push at the same moment (all start on the hour), which rejects
+          # this push; a lost state means guests get emailed again. Retry with a fresh pull.
+          for i in 1 2 3 4 5; do
+            if git pull --rebase && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            echo "Push failed (try $i/5), retrying in $((i * 5)) s..."
+            sleep $((i * 5))
+          done
+          echo "Could not push the updated state after 5 tries"
+          exit 1
