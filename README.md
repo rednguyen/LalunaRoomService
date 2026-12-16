@@ -155,19 +155,21 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   real guest data) go out from Gmail with an App Password; the booking sites
   forward them to the guest. Every other address goes out from
   `support@lalunahoian.services` through the Resend API.
-- **Agoda guests get the address without `https://`:** Agoda's messaging hid
-  the `https://` link ("Đường liên kết … đã được Agoda che lại"), while
-  Booking.com shows it. Addresses at `agoda-messaging.com` (`NO_LINK_DOMAINS`
-  in the script) get a short version with the tailor page written as plain text,
-  `lalunahoian.services/tailor`, so no hyperlink is sent. Agoda joins all lines
-  into one paragraph, so their version is a shorter single paragraph, with
-  "(just type it into your browser)" after the address so it doesn't run into
-  the next sentence (no full stop right after it, which a guest could copy as
-  `tailor.`):
+- **Agoda guests get the address written with `[dot]`:** Agoda's messaging
+  masks addresses ("Đường liên kết … đã được Agoda che lại"): first the
+  `https://` link (2026-12-12), then the plain `lalunahoian.services/tailor`
+  (2026-12-16). Booking.com shows the link. Addresses at `agoda-messaging.com`
+  (`NO_LINK_DOMAINS` in the script) get a short version with the tailor page
+  written as `lalunahoian[dot]services/tailor` and a note on how to type it.
+  Agoda joins all lines into one paragraph, so their version is a single
+  paragraph:
   > Hi Jane & John, welcome to Laluna Hoi An! Hoi An is famous for custom
   > tailoring, and you can book Hoi An's best tailors in a minute at
-  > lalunahoian.services/tailor (just type it into your browser). Enjoy your
-  > stay! – Laluna Hoi An Riverside Hotel & Spa
+  > lalunahoian[dot]services/tailor (type it into your browser with a "." in
+  > place of [dot]). Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa
+
+  Writing the address this way works around Agoda's link filter, which Agoda's
+  partner rules may not allow; it was a deliberate choice (2026-12-16).
 
   The Agoda version has no subject (no `Subject:` header at all), since
   Agoda's chat shows only the message text. The log shows
