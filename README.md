@@ -161,13 +161,13 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   `https://` link (2026-12-12), then the plain `lalunahoian.services/tailor`
   (2026-12-16). Booking.com shows the link. Addresses at `agoda-messaging.com`
   (`NO_LINK_DOMAINS` in the script) get a short version with the tailor page
-  written as `lalunahoian[dot]services/tailor` and a note on how to type it.
+  written as `lalunahoian [dot] services/tailor` and a note on how to type it.
   Agoda joins all lines into one paragraph, so their version is a single
   paragraph:
   > Hi Jane & John, welcome to Laluna Hoi An! Hoi An is famous for custom
   > tailoring, and you can book Hoi An's best tailors in a minute at
-  > lalunahoian[dot]services/tailor (type it into your browser with a "." in
-  > place of [dot]). Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa
+  > lalunahoian [dot] services/tailor (type it into your browser with "." in
+  > place of [dot] and no spaces). Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa
 
   Writing the address this way works around Agoda's link filter, which Agoda's
   partner rules may not allow; it was a deliberate choice (2026-12-16).

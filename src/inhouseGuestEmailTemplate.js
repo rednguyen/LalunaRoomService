@@ -3,7 +3,7 @@
 //   - most guests: separate lines, with "https://lalunahoian.services/tailor" on its own
 //     line so mail apps make it clickable
 //   - Agoda: a shorter text in one paragraph, because Agoda's messaging joins all lines
-//     together, and the address written as "lalunahoian[dot]services/tailor", because
+//     together, and the address written as "lalunahoian [dot] services/tailor", because
 //     Agoda masked both the https link and the plain address. The address is followed by
 //     a note in brackets, not a full stop, so it doesn't run into the next sentence.
 // `guest` has:
@@ -15,7 +15,7 @@ const SUBJECT = "Discover Hoi An's custom tailoring with Laluna";
 const TAILOR_PAGE = "lalunahoian.services/tailor";
 // Written so Agoda doesn't recognize it as an address (it masked both the https link and
 // the plain "lalunahoian.services/tailor").
-const AGODA_TAILOR_PAGE = "lalunahoian[dot]services/tailor";
+const AGODA_TAILOR_PAGE = "lalunahoian [dot] services/tailor";
 
 export function buildEmail(guest, { clickableLink = true } = {}) {
   if (!clickableLink) {
@@ -26,7 +26,7 @@ export function buildEmail(guest, { clickableLink = true } = {}) {
     const text =
       `Hi ${guest.greeting}, welcome to Laluna Hoi An! ` +
       "Hoi An is famous for custom tailoring, and you can book Hoi An's best tailors in a minute " +
-      `at ${AGODA_TAILOR_PAGE} (type it into your browser with a "." in place of [dot]). ` +
+      `at ${AGODA_TAILOR_PAGE} (type it into your browser with "." in place of [dot] and no spaces). ` +
       "Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa\n";
     return { subject: "", text };
   }
