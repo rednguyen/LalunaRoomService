@@ -156,31 +156,21 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   real guest data) go out from Gmail with an App Password; the booking sites
   forward them to the guest. Every other address goes out from
   `support@lalunahoian.services` through the Resend API.
-- **Agoda guests get the address written with `[dot]`:** Agoda's messaging
-  masks addresses ("Đường liên kết … đã được Agoda che lại"): first the
-  `https://` link (2026-12-12), then the plain `lalunahoian.services/tailor`
-  (2026-12-16). Booking.com shows the link. Addresses at `agoda-messaging.com`
-  (`NO_LINK_DOMAINS` in the script) get a short version with the tailor page
-  written as `lalunahoian [dot] services/tailor` and a note on how to type it.
-  Agoda joins all lines into one paragraph, so their version is a single
-  paragraph:
-  > Hi Jane & John, welcome to Laluna Hoi An! Hoi An is famous for custom
-  > tailoring, and you can book Hoi An's best tailors in a minute at
-  > lalunahoian [dot] services/tailor (type it into your browser with "." in
-  > place of [dot] and no spaces). Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa
+- **Agoda guests get the same email as everyone else** (since 2026-12-17).
+  Agoda's messaging masks links ("Đường liên kết … đã được Agoda che lại"),
+  so front desk asks Agoda guests for their own email and replaces the
+  `agoda-messaging.com` relay address with it; the guest then gets the email
+  directly through Resend. An Agoda relay address that wasn't replaced still
+  gets the email through Gmail, and Agoda may mask its link.
 
-  Writing the address this way works around Agoda's link filter, which Agoda's
-  partner rules may not allow; it was a deliberate choice (2026-12-16).
-
-  The Agoda version has no subject (no `Subject:` header at all), since
-  Agoda's chat shows only the message text. The log shows
-  `via gmail (no https)`. From 2026-12-12 to 2026-12-16 Agoda guests were
-  skipped instead; those stay recorded as done and are not emailed later.
-  `SKIP_DOMAINS` (empty now) still exists to skip a channel entirely.
+  History: from 2026-12-12 to 2026-12-16 Agoda relay addresses were first
+  skipped, then sent a short, link-free version with no subject. Those guests
+  stay recorded as done and are not emailed again. `SKIP_DOMAINS` (empty now)
+  still exists to skip a channel entirely.
 - **Template:** `src/inhouseGuestEmailTemplate.js` builds the subject and the
   plain-text body (no HTML): a thank-you for staying and the tailor page,
   `https://lalunahoian.services/tailor` (written out in full so mail apps make
-  it clickable), or `lalunahoian.services/tailor` for Agoda. It gets `names`
+  it clickable). It gets `names`
   ("JANE/JOHN"), `greeting` ("Jane & John", used after "Dear") and
   `confirmNum`.
 - **State:** `state/inhouse-guest-email.json` → `sentKeys`, SHA-256 hashes of
