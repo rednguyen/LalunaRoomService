@@ -13,9 +13,10 @@
 //     recorded in the state file as done.
 //
 // Rows already emailed are tracked in state/inhouse-guest-email.json as
-// SHA-256 hashes of "ConfirmNum|email", never as readable emails: the repo and
-// its Actions logs are public. For the same reason this script never logs an
-// email address or a name, only hash prefixes and counts.
+// SHA-256 hashes of "ConfirmNum|email" followed by the kind of guest
+// ("<hash>|agoda"), never as readable emails: the repo and its Actions logs are
+// public. For the same reason this script never logs an email address, a domain
+// or a name, only hash prefixes, kinds and counts.
 
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -54,6 +55,41 @@ function domainMatches(email, domains) {
 
 function isOtaEmail(email) {
   return domainMatches(email, OTA_DOMAINS);
+}
+
+// The kind of guest, saved next to each hash in the state file. Only these four
+// words, never the domain itself: a guest's own domain (e.g. a company's) could hint
+// who they are, and the repo is public.
+const GUEST_KINDS = [
+  ["booking", "guest.booking.com"],
+  ["agoda", "agoda-messaging.com"],
+  ["expedia", "m.expediapartnercentral.com"],
+];
+
+function guestKind(email) {
+  return GUEST_KINDS.find(([, domain]) => domainMatches(email, [domain]))?.[0] ?? "direct";
+}
+
+// Now in Vietnam time as "dd/mm/yyyy HH:mm", e.g. "17/12/2026 16:30".
+function vietnamNow() {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date()).map((x) => [x.type, x.value])
+  );
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+}
+
+// State entries are "<hash>|<kind>|<sent at, Vietnam time>"; entries saved before
+// 2026-12-17 are a bare hash.
+function stateEntry(key, email) {
+  return `${key}|${guestKind(email)}|${vietnamNow()}`;
+}
+
+function hashOf(entry) {
+  return String(entry).split("|")[0];
 }
 
 function keyFor(row) {
@@ -148,7 +184,7 @@ async function saveState(state) {
 async function main() {
   const rows = await fetchGuests();
   const state = await loadState();
-  const done = new Set(state.sentKeys);
+  const done = new Set(state.sentKeys.map(hashOf));
   const newRows = rows
     .filter((r) => r.Email && String(r.Email).includes("@"))
     .filter((r) => !done.has(keyFor(r)));
@@ -169,7 +205,7 @@ async function main() {
       skipped++;
       console.log(`${DRY_RUN ? "[DRY RUN] would skip" : "Skipped"} ${key.slice(0, 12)} (not emailed, recorded as done)`);
       if (!DRY_RUN && !TEST_TO) {
-        state.sentKeys.push(key);
+        state.sentKeys.push(stateEntry(key, to));
         await saveState(state);
       }
       continue;
@@ -181,10 +217,10 @@ async function main() {
       { names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum },
       { clickableLink }
     );
-    const label = `${key.slice(0, 12)} via ${via}${clickableLink ? "" : " (no https)"}`;
+    const label = `${key.slice(0, 12)} ${guestKind(to)} via ${via}${clickableLink ? "" : " (no https)"}`;
 
     if (DRY_RUN) {
-      console.log(`[DRY RUN] would send "${email.subject}" to ***@${to.split("@").pop()} (${label})`);
+      console.log(`[DRY RUN] would send "${email.subject}" (${label})`);
       continue;
     }
 
@@ -195,7 +231,7 @@ async function main() {
       console.log(`Sent ${label}${TEST_TO ? " (to TEST_TO)" : ""}`);
       // Saved after every send, so a crash later in the run never resends this one.
       if (!TEST_TO) {
-        state.sentKeys.push(key);
+        state.sentKeys.push(stateEntry(key, to));
         await saveState(state);
       }
     } catch (err) {

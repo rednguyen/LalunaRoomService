@@ -187,6 +187,15 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   `ConfirmNum|email` (email trimmed and lower-cased), the last 10,000. Hashes,
   never readable emails, because this repo is public. A guest who books again
   later has a new `ConfirmNum`, so they get the email again.
+
+  Since 2026-12-17 each entry also has the kind of guest and when it was sent
+  (Vietnam time), e.g. `<hash>|agoda|17/12/2026 16:30`. The kind is `booking`,
+  `agoda`, `expedia` (the booking sites' relay addresses) or `direct` (any
+  other address, e.g. one front desk typed in). Only the kind is saved, never
+  the domain, because a guest's own domain could hint who they are. Older
+  entries are a bare hash. A guest skipped through `SKIP_DOMAINS` gets the time
+  they were recorded. The log shows the kind too, e.g.
+  `Sent 3f2a9c1b7d40 agoda via gmail (no https)`.
 - **Saved per email:** each hash is saved right after its email is sent, so a
   crash mid-run never resends. A failed email isn't saved, so the next run
   retries it, and the run is marked failed.
