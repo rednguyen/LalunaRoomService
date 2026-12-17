@@ -46,6 +46,7 @@ every day at 11:30am Vietnam time.
    every day whether they got top-score reviews:
    ```
    📊 Tổng kết review ngày 15/12/2026:
+
    🏨 Booking:
    🌟 10 stars: 2 reviews
    ⭐ 9 stars: 1 review

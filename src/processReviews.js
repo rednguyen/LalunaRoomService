@@ -63,7 +63,7 @@ function formatSourceSummary({ name, reviews, error }) {
 }
 
 export function formatDailySummary(results) {
-  return `📊 Tổng kết review ngày ${todayVietnamDate()}:\n${results.map(formatSourceSummary).join("\n\n")}`;
+  return `📊 Tổng kết review ngày ${todayVietnamDate()}:\n\n${results.map(formatSourceSummary).join("\n\n")}`;
 }
 
 export async function formatReviewMessage(review) {
