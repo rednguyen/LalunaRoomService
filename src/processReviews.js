@@ -66,6 +66,43 @@ export function formatDailySummary(results) {
   return `📊 Tổng kết review ngày ${todayVietnamDate()}:\n\n${results.map(formatSourceSummary).join("\n\n")}`;
 }
 
+// A review counts as answered when `responseFromHotel` holds non-blank text.
+export function hasHotelResponse(review) {
+  const response = review.responseFromHotel;
+  return typeof response === "string" ? response.trim() !== "" : Boolean(response);
+}
+
+// One daily message listing, per source, the fetched reviews the hotel hasn't
+// replied to yet, newest first, e.g.
+//   💬 Reviews chưa được trả lời:
+//
+//   🏨 Booking:
+//   1. ⭐ 6/10 - Phòng ồn
+//      👤 John - Australia | 📅 20/12/2026
+//
+//   🏨 Agoda:
+//   ✅ Tất cả 5 reviews gần nhất đã được trả lời
+// `results` is [{ name, fetched }] (fetched = every review fetched this run,
+// already-posted ones included), or [{ name, error: true }] when that source failed.
+function formatUnansweredSource({ name, fetched, error }) {
+  if (error) return `🏨 ${name}:\n❌ Không lấy được reviews hôm nay (lỗi)`;
+  const unanswered = fetched
+    .filter((r) => !hasHotelResponse(r))
+    .sort((a, b) => new Date(b.reviewDate) - new Date(a.reviewDate));
+  if (unanswered.length === 0) {
+    return `🏨 ${name}:\n✅ Tất cả ${reviewCount(fetched.length)} gần nhất đã được trả lời`;
+  }
+  const items = unanswered.map((r, i) => {
+    const who = `${r.userName}${r.userLocation ? ` - ${r.userLocation}` : ""}`;
+    return `${i + 1}. ⭐ ${r.rating}/${maxRating(r)} - ${r.reviewTitle}\n   👤 ${who} | 📅 ${formatVietnamDate(new Date(r.reviewDate))}`;
+  });
+  return `🏨 ${name}:\n${items.join("\n")}`;
+}
+
+export function formatUnansweredReviews(results) {
+  return `💬 Reviews chưa được trả lời:\n\n${results.map(formatUnansweredSource).join("\n\n")}`;
+}
+
 export async function formatReviewMessage(review) {
   const lines = [];
   lines.push(`⭐ ${review.rating}/${maxRating(review)} - ${review.reviewTitle}`);

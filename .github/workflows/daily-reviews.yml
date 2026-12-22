@@ -9,11 +9,25 @@ on:
 permissions:
   contents: write
 
+# A second trigger (a cron-job.org retry, or a manual run) waits for the running
+# one to finish instead of starting alongside it and posting the same reviews,
+# since both would read the same state.
+concurrency:
+  group: daily-reviews
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
+    # A stuck Apify or Zalo call would otherwise hold the run for GitHub's 6-hour limit.
+    timeout-minutes: 20
     steps:
+      # Check out the branch's latest commit, not the one from when the run was
+      # triggered, so a run that waited in the queue sees the state the previous
+      # run pushed.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:

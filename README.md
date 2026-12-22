@@ -23,7 +23,7 @@ every day at 11:30am Vietnam time.
 1. `fetchReviews.js` calls the Apify `booking-reviews-scraper` actor, and
    `fetchAgodaReviews.js` calls `fast-agoda-reviews-scraper` (with `cutoffDate`
    set to 11 days before today, Vietnam time), and `fetchTripadvisorReviews.js`
-   calls `maxcopell~tripadvisor-reviews` (latest 5 reviews, no date cutoff). Each source is
+   calls `maxcopell~tripadvisor-reviews` (latest 10 reviews, no date cutoff). Each source is
    posted as its own batch (header + one message per review), in the order
    Agoda → Booking → TripAdvisor. Perfect scores are skipped: 10/10 for Booking
    and Agoda, 5/5 for TripAdvisor (shown as x/5).
@@ -57,6 +57,28 @@ every day at 11:30am Vietnam time.
    ```
    It's posted even when there are no new reviews. If a site failed to fetch,
    its section says `❌ Không lấy được reviews hôm nay (lỗi)` instead.
+7. Last, it posts one message listing, for Booking, Agoda and TripAdvisor in
+   that order, the reviews from that run's fetch (the 10 most recent,
+   already-posted ones included; Agoda only goes back 11 days) that have no
+   hotel reply yet (`formatUnansweredReviews` in `processReviews.js`), newest
+   first. The hotel's reply comes from `propertyResponse` (Booking),
+   `responseText` (Agoda) and `ownerResponse` (TripAdvisor), copied to
+   `responseFromHotel`; blank counts as no reply. Agoda and TripAdvisor
+   fetch 10 but still post only the newest 5 one by one (`postLimit`).
+   ```
+   💬 Reviews chưa được trả lời:
+
+   🏨 Booking:
+   1. ⭐ 6/10 - Phòng ồn
+      👤 John - Australia | 📅 20/12/2026
+
+   🏨 Agoda:
+   ✅ Tất cả 5 reviews gần nhất đã được trả lời
+
+   🏨 TripAdvisor:
+   ❌ Không lấy được reviews hôm nay (lỗi)
+   ```
+   It's posted every day. A site that failed to fetch gets the `❌` line.
 
 ## Job 2: Negative Transactions
 

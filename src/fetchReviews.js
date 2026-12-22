@@ -26,5 +26,11 @@ export async function fetchReviews() {
     throw new Error("Unexpected Apify response shape: expected an array of reviews");
   }
 
-  return reviews;
+  if (reviews.length > 0 && !reviews.some((r) => "propertyResponse" in r)) {
+    console.warn(`[Booking] No propertyResponse field found. Raw fields: ${Object.keys(reviews[0]).join(", ")}`);
+  }
+  // Booking reviews keep their raw shape (the other sources are mapped onto it);
+  // only the hotel's reply is copied to `responseFromHotel`, the name every source
+  // uses for it, and only when the field exists.
+  return reviews.map((r) => ("propertyResponse" in r ? { ...r, responseFromHotel: r.propertyResponse } : r));
 }

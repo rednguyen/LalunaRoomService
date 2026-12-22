@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 const STATE_PATH = new URL("../state/last-run.json", import.meta.url);
-const MAX_TRACKED_IDS = 100;
+const MAX_TRACKED_IDS = 1000;
 
 export async function loadState() {
   try {
