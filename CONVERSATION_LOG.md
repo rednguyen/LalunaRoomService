@@ -411,3 +411,74 @@ errors, and the bot's message builder fed the job's exact output. A real run
 Changed after the first push: `data.transactions` (and so the Zalo message)
 is now **newest first**, the same order as the API, so the latest
 transaction is #1. The job no longer reverses the API list.
+
+## 14. Unanswered reviews message (2026-12-22)
+
+Goal: a daily Zalo message in job 1 listing recent reviews the hotel hasn't
+replied to yet, so staff know which ones still need a reply.
+
+### 14a. What it does
+
+- Posted last in every run, after the daily summary, as **one message** with a
+  section per site (Booking, Agoda, TripAdvisor), built by
+  `formatUnansweredReviews` in `src/processReviews.js`:
+  ```
+  💬 Reviews chưa được trả lời:
+
+  🏨 Booking:
+  1. ⭐ 6/10 - Phòng ồn
+     👤 John - Australia | 📅 20/12/2026
+
+  🏨 Agoda:
+  ✅ Tất cả 3 reviews gần nhất đã được trả lời
+
+  🏨 TripAdvisor:
+  ❌ Không lấy được reviews hôm nay (lỗi)
+  ```
+- Uses each run's fetch (no extra Apify run): every fetched review, already
+  posted ones and perfect scores included. A 10/10 still needs a reply.
+- First drafted as one message per site, then merged into one on request.
+
+### 14b. Reply fields (confirmed by the user)
+
+| Site | Raw field | Notes |
+|---|---|---|
+| Booking | `propertyResponse` | Booking reviews keep their raw shape; this one field is copied |
+| Agoda | `responseText` | |
+| TripAdvisor | `ownerResponse` | an object (`.text` used) or `null` |
+
+Each is copied to `responseFromHotel`; empty or blank counts as no reply. Each
+fetcher logs a warning with the raw field names if its field is missing, since
+a renamed field would otherwise list every review as unanswered.
+
+### 14c. Fetch sizes
+
+- Booking already fetched the 10 most recent.
+- Agoda and TripAdvisor went from 5 to 10, but `postLimit: 5` in `index.js`
+  keeps per-review posting to the newest 5 as before, so the bigger fetch
+  doesn't post older never-posted reviews.
+- Agoda still has the 11-day `cutoffDate`, so it often returns fewer than 10
+  (3 on the test day). Widening it for this list only (e.g. 60 days) was
+  discussed and dropped: Agoda isn't date-ordered, so no cutoff means a slow,
+  costly scrape.
+
+### 14d. Other fixes in the same change
+
+- **State limit 100 → 1000 IDs** (`src/state.js`). The file was at 100 and
+  gaining 3-5 IDs a day, so TripAdvisor's IDs (few new reviews, no date
+  cutoff) would have dropped out around early January and its 5 reviews been
+  reposted.
+- **Workflow `daily-reviews.yml`:** its own `concurrency` group (a second
+  trigger queues instead of double-posting), `actions/checkout` with
+  `ref: ${{ github.ref }}` (a manual-dispatch run otherwise checks out the
+  commit from trigger time, so a queued run would read stale state), and
+  `timeout-minutes: 20`.
+
+### 14e. Testing
+
+Unit-style checks with mocked API responses for all three fetchers, then a
+live `DRY_RUN=1` run against real Apify (token passed inline, nothing saved,
+nothing posted, state untouched). All three reply fields were present.
+Result: Booking 8 of 10 unanswered (all 10/10 from 19-21 Dec, never posted one
+by one since perfect scores are skipped), Agoda 3 of 3 answered, TripAdvisor
+10 of 10 answered. Commit `42cb97a`.
