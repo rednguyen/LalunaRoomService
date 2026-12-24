@@ -34,6 +34,10 @@ const SUMMARY_SOURCES = ["Booking", "Agoda"];
 // single "Reviews chưa được trả lời" message.
 const UNANSWERED_SOURCES = ["Booking", "Agoda", "TripAdvisor"];
 
+// Turned off for now at the user's request (2026-12-23). Set to true to post the
+// "Reviews chưa được trả lời" message again; nothing else needs changing.
+const POST_UNANSWERED_REVIEWS = false;
+
 async function send(text) {
   if (DRY_RUN) {
     console.log(`\n[DRY RUN] would post:\n${text}\n`);
@@ -107,6 +111,8 @@ async function main() {
     console.error(`Daily summary failed: ${err.stack || err.message}`);
     process.exitCode = 1;
   }
+
+  if (!POST_UNANSWERED_REVIEWS) return;
 
   // A source that failed to fetch gets a ❌ line in its section.
   // Each fetcher warns in the log when its reply field is missing.

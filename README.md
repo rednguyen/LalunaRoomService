@@ -57,7 +57,8 @@ every day at 11:30am Vietnam time.
    ```
    It's posted even when there are no new reviews. If a site failed to fetch,
    its section says `❌ Không lấy được reviews hôm nay (lỗi)` instead.
-7. Last, it posts one message listing, for Booking, Agoda and TripAdvisor in
+7. *(Currently turned off: `POST_UNANSWERED_REVIEWS = false` in `index.js`.)*
+   Last, it posts one message listing, for Booking, Agoda and TripAdvisor in
    that order, the reviews from that run's fetch (the 10 most recent,
    already-posted ones included; Agoda only goes back 11 days) that have no
    hotel reply yet (`formatUnansweredReviews` in `processReviews.js`), newest
