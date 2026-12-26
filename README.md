@@ -199,7 +199,7 @@ cron-job.org (every hour) ──▶ inhouse-guest-email.yml
   skipped instead; those stay recorded as done and are not emailed later.
   `SKIP_DOMAINS` (empty now) still exists to skip a channel entirely.
 - **Template:** `src/inhouseGuestEmailTemplate.js` builds the subject
-  ("✂️ Your own tailor-made outfit in Hoi An") and the plain-text body (no
+  ("Your own tailor-made outfit in Hoi An") and the plain-text body (no
   HTML): a short welcome, the tailor page and a pointer to the QR code front
   desk shows at check-in. The tailor page is
   `https://lalunahoian.services/tailor` (written out in full so mail apps make

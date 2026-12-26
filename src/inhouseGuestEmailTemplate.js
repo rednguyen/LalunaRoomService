@@ -11,7 +11,7 @@
 //   greeting   - the same names for a greeting, e.g. "Jane & John"
 //   confirmNum - the reservation number
 
-const SUBJECT = "✂️ Your own tailor-made outfit in Hoi An";
+const SUBJECT = "Your own tailor-made outfit in Hoi An";
 const TAILOR_PAGE = "lalunahoian.services/tailor";
 
 export function buildEmail(guest, { clickableLink = true } = {}) {
