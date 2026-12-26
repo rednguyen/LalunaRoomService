@@ -3,9 +3,9 @@
 //   - most guests: separate lines, with "https://lalunahoian.services/tailor" on its own
 //     line so mail apps make it clickable
 //   - Agoda: a shorter text in one paragraph, because Agoda's messaging joins all lines
-//     together, and the address written as "lalunahoian [dot] services/tailor", because
-//     Agoda masked both the https link and the plain address. The address is followed by
-//     a note in brackets, not a full stop, so it doesn't run into the next sentence.
+//     together, with no address at all: Agoda masks links and addresses, and its rules
+//     don't allow sending them, so it points guests to the QR code front desk shows
+//     them at check-in instead.
 // `guest` has:
 //   names      - first names as the API gives them, e.g. "JANE/JOHN"
 //   greeting   - the same names for a greeting, e.g. "Jane & John"
@@ -13,20 +13,16 @@
 
 const SUBJECT = "Discover Hoi An's custom tailoring with Laluna";
 const TAILOR_PAGE = "lalunahoian.services/tailor";
-// Written so Agoda doesn't recognize it as an address (it masked both the https link and
-// the plain "lalunahoian.services/tailor").
-const AGODA_TAILOR_PAGE = "lalunahoian [dot] services/tailor";
 
 export function buildEmail(guest, { clickableLink = true } = {}) {
   if (!clickableLink) {
-    // Short version for Agoda (chosen 2026-12-16), no emoji and no subject: Agoda's chat
-    // shows only the message text.
-    // Agoda masked "lalunahoian.services/tailor" too (seen 2026-12-16), so the dot is
-    // written as [dot]; the note in brackets tells the guest how to type it.
+    // Short version for Agoda, no emoji and no subject: Agoda's chat shows only the message
+    // text. No address (since 2026-12-26): Agoda masked the https link, the plain address and
+    // "lalunahoian [dot] services/tailor"; front desk shows every guest the QR code at check-in.
     const text =
       `Hi ${guest.greeting}, welcome to Laluna Hoi An! ` +
-      "Hoi An is famous for custom tailoring, and you can book Hoi An's best tailors in a minute " +
-      `at ${AGODA_TAILOR_PAGE} (type it into your browser with "." in place of [dot] and no spaces). ` +
+      "Hoi An is famous for custom tailoring, and you can book Hoi An's best tailors in a minute: " +
+      "just scan the QR code our front desk showed you at check-in, or ask us at reception and we'll be happy to help. " +
       "Enjoy your stay! – Laluna Hoi An Riverside Hotel & Spa\n";
     return { subject: "", text };
   }

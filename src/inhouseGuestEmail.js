@@ -7,8 +7,8 @@
 //   - Booking.com, Agoda and Expedia relay addresses (OTA_DOMAINS below) are
 //     sent from the hotel's Gmail account over SMTP, with an App Password.
 //   - Every other address is sent from support@lalunahoian.services via Resend.
-//   - Agoda addresses (NO_LINK_DOMAINS) get the same email with the tailor page
-//     written without "https://", so no hyperlink is sent (Agoda hides links).
+//   - Agoda addresses (NO_LINK_DOMAINS) get a short version with no address at
+//     all, pointing to the QR code shown at check-in (Agoda hides links).
 //   - Addresses in SKIP_DOMAINS (none at the moment) are not emailed, only
 //     recorded in the state file as done.
 //
@@ -40,8 +40,9 @@ const RESEND_FROM = process.env.RESEND_FROM || `"${SENDER_NAME}" <support@laluna
 // 2026-12-11 (e.g. name.123456@guest.booking.com).
 const OTA_DOMAINS = ["guest.booking.com", "agoda-messaging.com", "m.expediapartnercentral.com"];
 
-// Get the tailor page without "https://", so no hyperlink is sent: Agoda's messaging
-// hid the https link (seen 2026-12-12). Booking.com shows it (checked), Expedia not checked yet.
+// Get the short version with no address: Agoda's messaging hid the https link (seen
+// 2026-12-12), the plain address and the "[dot]" spelling. Booking.com shows the link
+// (checked), Expedia not checked yet.
 const NO_LINK_DOMAINS = ["agoda-messaging.com"];
 
 // Not emailed at all, only recorded in the state file as done. Agoda was here from
@@ -217,7 +218,7 @@ async function main() {
       { names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum },
       { clickableLink }
     );
-    const label = `${key.slice(0, 12)} ${guestKind(to)} via ${via}${clickableLink ? "" : " (no https)"}`;
+    const label = `${key.slice(0, 12)} ${guestKind(to)} via ${via}${clickableLink ? "" : " (no link)"}`;
 
     if (DRY_RUN) {
       console.log(`[DRY RUN] would send "${email.subject}" (${label})`);
