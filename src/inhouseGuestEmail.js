@@ -42,8 +42,12 @@ const OTA_DOMAINS = ["guest.booking.com", "agoda-messaging.com", "m.expediapartn
 
 // Get the short version with no address: Agoda's messaging hid the https link (seen
 // 2026-12-12), the plain address and the "[dot]" spelling. Booking.com shows the link
-// (checked), Expedia not checked yet.
+// (checked), and so does Expedia (seen 2026-12-30).
 const NO_LINK_DOMAINS = ["agoda-messaging.com"];
+
+// Get the text without "&" and "'": Expedia's messaging showed them as "&amp;" and "&#39;"
+// (seen 2026-12-30).
+const NO_HTML_SYMBOL_DOMAINS = ["m.expediapartnercentral.com"];
 
 // Not emailed at all, only recorded in the state file as done. Agoda was here from
 // 2026-12-12 to 2026-12-16; the Agoda guests skipped then stay recorded as done.
@@ -216,7 +220,7 @@ async function main() {
     const clickableLink = !domainMatches(to, NO_LINK_DOMAINS);
     const email = buildEmail(
       { names: row.Name, greeting: greetingFor(row.Name), confirmNum: row.ConfirmNum },
-      { clickableLink }
+      { clickableLink, noHtmlSymbols: domainMatches(to, NO_HTML_SYMBOL_DOMAINS) }
     );
     const label = `${key.slice(0, 12)} ${guestKind(to)} via ${via}${clickableLink ? "" : " (no link)"}`;
 

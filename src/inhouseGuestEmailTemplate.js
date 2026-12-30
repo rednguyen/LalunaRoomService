@@ -6,6 +6,8 @@
 //     together, with no address at all: Agoda masks links and addresses, and its rules
 //     don't allow sending them, so it points guests to the QR code front desk shows
 //     them at check-in instead.
+//   - Expedia (noHtmlSymbols): the regular layout without "&" and "'", which Expedia's
+//     messaging shows as "&amp;" and "&#39;".
 // `guest` has:
 //   names      - first names as the API gives them, e.g. "JANE/JOHN"
 //   greeting   - the same names for a greeting, e.g. "Jane & John"
@@ -14,7 +16,7 @@
 const SUBJECT = "Your own tailor-made outfit in Hoi An";
 const TAILOR_PAGE = "lalunahoian.services/tailor";
 
-export function buildEmail(guest, { clickableLink = true } = {}) {
+export function buildEmail(guest, { clickableLink = true, noHtmlSymbols = false } = {}) {
   if (!clickableLink) {
     // Short version for Agoda, no emoji and no subject: Agoda's chat shows only the message
     // text. No address (since 2026-12-26): Agoda masked the https link, the plain address and
@@ -40,5 +42,14 @@ https://${TAILOR_PAGE}
 Enjoy your stay!
 Laluna Hoi An Riverside Hotel & Spa
 `;
-  return { subject: SUBJECT, text };
+  return { subject: SUBJECT, text: noHtmlSymbols ? withoutHtmlSymbols(text) : text };
+}
+
+// Expedia's messaging shows plain text as if it were HTML, escaped: guests saw "Ayano &amp;
+// Tomoya" and "Hoi An&#39;s" (2026-12-30). So its version has no & or ' at all.
+function withoutHtmlSymbols(text) {
+  return text
+    .replace("Book Hoi An's best tailors", "Book the best tailors in Hoi An")
+    .replace(/\s*&\s*/g, " and ")
+    .replace(/'/g, "\u2019"); // a name like O'Brien keeps a (curly) apostrophe
 }
